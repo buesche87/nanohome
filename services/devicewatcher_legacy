@@ -40,14 +40,14 @@ publish_payload() {
 	curl -s --request POST "${INFLUXDB_HOST}/api/v2/write?org=${INFLUXDB_ORG}&bucket=${BUCKET}&precision=s" \
 	--header "Authorization: Token ${INFLUXDB_TOKEN}" \
 	--header "Content-Type: text/plain" \
-	--data-binary "${PAYLOAD}" 
+	--data-binary "${PAYLOAD}"
 }
 
 #===============================================================
 # Infinitely subscribe to "shellies/+/+/+"
 #===============================================================
 
-mosquitto_sub "${MQTT_CONNECTION_STRING[@]}" --nodelay --quiet -F "%j" -t "shellies/+/+/+" | 
+mosquitto_sub "${MQTT_CONNECTION_STRING[@]}" --nodelay --quiet -F "%j" -t "shellies/+/+/+" |
 while read -r DEVICESTATUS; do
 
 	# Extract payload and topic from json formatted message
@@ -90,7 +90,7 @@ while read -r DEVICESTATUS; do
 		# Add device ping to influxdb "Devices" bucket
 		publish_payload "${DEVICE_PAYLOAD}" "${INFLUXDB_BUCKET_DEVICES}"
 
-		[[ $LOG_SERVICES ]] && echo -e "${LOG_INFO} Devicewatcher Legacy: Device ping saved to \"$INFLUXDB_BUCKET_DEVICES\" - [${DEVICE_PAYLOAD}]" >> /proc/1/fd/1
+		[[ $LOG_DEBUG ]] && echo -e "${LOG_INFO} Devicewatcher Legacy: Device ping saved to \"$INFLUXDB_BUCKET_DEVICES\" - [${DEVICE_PAYLOAD}]" >> /proc/1/fd/1
 		continue
 	fi
 
@@ -111,10 +111,10 @@ while read -r DEVICESTATUS; do
 		# Create device ping payload
 		DEVICE_PAYLOAD="${DEVICEID},Component=${COMPONENTMERGED} Online=${ONLINEVALUE},Connected=${CONNECTEDVALUE}"
 
-		# Add device ping to influxdb "Devices" bucket 
+		# Add device ping to influxdb "Devices" bucket
 		publish_payload "${DEVICE_PAYLOAD}" "${INFLUXDB_BUCKET_DEVICES}"
 
-		[[ $LOG_SERVICES ]] && echo -e "${LOG_INFO} Devicewatcher Legacy: Device ping saved to \"$INFLUXDB_BUCKET_DEVICES\" - [${DEVICE_PAYLOAD}]" >> /proc/1/fd/1
+		[[ $LOG_DEBUG ]] && echo -e "${LOG_INFO} Devicewatcher Legacy: Device ping saved to \"$INFLUXDB_BUCKET_DEVICES\" - [${DEVICE_PAYLOAD}]" >> /proc/1/fd/1
 		continue
 	fi
 
@@ -135,8 +135,8 @@ while read -r DEVICESTATUS; do
 	# InfluxDB: Write a device ping into the 'Devices' bucket
 	DEVICE_PAYLOAD="${DEVICEID},Component=${COMPONENT},Description=${DESCRIPTION_ESCAPED} Online=${ONLINEVALUE},Connected=${CONNECTEDVALUE},Output=${OUTPUTVALUE}"
 
-	# Add device ping to influxdb "Devices" bucket 
+	# Add device ping to influxdb "Devices" bucket
 	publish_payload "${DEVICE_PAYLOAD}" "${INFLUXDB_BUCKET_DEVICES}"
 
-	[[ $LOG_SERVICES ]] && echo -e "${LOG_INFO} Devicewatcher Legacy: Device ping saved to \"$INFLUXDB_BUCKET_DEVICES\" - [${DEVICE_PAYLOAD}]" >> /proc/1/fd/1
+	[[ $LOG_DEBUG ]] && echo -e "${LOG_INFO} Devicewatcher Legacy: Device ping saved to \"$INFLUXDB_BUCKET_DEVICES\" - [${DEVICE_PAYLOAD}]" >> /proc/1/fd/1
 done

@@ -5,7 +5,7 @@
 # Turn off output if power goes below threshold
 # - Subscribe to the components status topic
 # - Extract current output power from every message
-# - Check if power is below threshold 
+# - Check if power is below threshold
 # - Turn off output if so
 #/////////////////////////////////////////////////////////////////////////////////////
 DESCRIPTION=$1
@@ -34,7 +34,7 @@ SUBSCRIBETOPIC="nanohome/standby/${DESCRIPTION}"
 # Load standby config
 PUBLISHED_CONFIG=$(
 	mosquitto_sub "${MQTT_CONNECTION_STRING[@]}" "${MQTT_RETAINED_OPTIONS[@]}" \
-	-t "${SUBSCRIBETOPIC}" 
+	-t "${SUBSCRIBETOPIC}"
 )
 
 # Extract payload and device details from json formatted message
@@ -54,7 +54,7 @@ if [[ "${LEGACY}" == "true" ]]; then
 	STANDBYTOPIC="nanohome/standby/${DESCRIPTION}"
 	STATUSTOPIC="shellies/${DEVICEID}/${COMPONENTDEV}/${COMPONENTINDEX}/power"
 	CONTROLTOPIC="shellies/${DEVICEID}/${COMPONENTDEV}/${COMPONENTINDEX}/command"
-else 
+else
 	STANDBYTOPIC="nanohome/standby/${DESCRIPTION}"
 	STATUSTOPIC="${DEVICEID}/status/${COMPONENT}"
 	CONTROLTOPIC="${DEVICEID}/command/${COMPONENT}"
@@ -110,7 +110,7 @@ while read -r CURRENTPOWER; do
 
 		NEW_STATE="off"
 		LOGMESSAGE="Off, nothing to do"
-	
+
 	elif awk 'BEGIN { exit !('$CURRENTPOWER' < '$THRESHOLD') }'; then
 		case "${LAST_STATE}" in
 			"off")
@@ -148,15 +148,15 @@ while read -r CURRENTPOWER; do
 
 	# Update the json with a new state and publish it
 	if [[ "${NEW_STATE}" != "${LAST_STATE}" ]]; then
-				
+
 		JSONCONFIG_UPDATED=$(
 			jq --arg state "${NEW_STATE}" '.state = "$state"' <<< "${JSONCONFIG}"
 		)
-		
-		[[ $LOG_SERVICE ]] && echo -e "${LOG_INFO} Standbymanager: Update state for ${DESCRIPTION}: ${NEW_STATE}" >> /proc/1/fd/1
+
+		[[ $LOG_DEBUG ]] && echo -e "${LOG_INFO} Standbymanager: Update state for ${DESCRIPTION}: ${NEW_STATE}" >> /proc/1/fd/1
 		update_state "${JSONCONFIG_UPDATED}"
 	fi
 
 	# Log
-	[[ $LOG_SERVICE ]] && echo -e "${LOG_INFO} Standbymanager: ${DESCRIPTION} - ${LOGMESSAGE}" >> /proc/1/fd/1
+	[[ $LOG_DEBUG ]] && echo -e "${LOG_INFO} Standbymanager: ${DESCRIPTION} - ${LOGMESSAGE}" >> /proc/1/fd/1
 done

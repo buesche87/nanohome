@@ -45,7 +45,7 @@ start_measurement() {
 		--data-binary "${MEASUREMENT_PAYLOAD}"
 	done &
 
-	[[ $LOG_SERVICES ]] && echo -e "${LOG_SUCC} Devwatcher Legacy: Measurement started - [${topic}]" >> /proc/1/fd/1
+	[[ $LOG_DEBUG ]] && echo -e "${LOG_SUCC} Devwatcher Legacy: Measurement started - [${topic}]" >> /proc/1/fd/1
 }
 
 # Convert string-boolean to 1 or 0
@@ -81,7 +81,7 @@ while true; do
 		CONNECTEDTOPIC=$( jq -r '.topic' <<< "${CONNECTED_DEVICE}" )
 		DEVICEID=$( cut -d '/' -f 2 <<< "${CONNECTEDTOPIC}" )
 		COMPONENT=$( cut -d '/' -f 3 <<< "${CONNECTEDTOPIC}")
-		COMPONENTINDEX=$( cut -d '/' -f 4 <<< "${CONNECTEDTOPIC}" )	
+		COMPONENTINDEX=$( cut -d '/' -f 4 <<< "${CONNECTEDTOPIC}" )
 
 		#===============================================================
 		# Filter components not monitored
