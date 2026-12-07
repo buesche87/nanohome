@@ -91,7 +91,7 @@ while read -r COMPONENTSTATUS; do
 		publish_payload "${DEVICE_PAYLOAD}" "${INFLUXDB_BUCKET_DEVICES}"
 
 		[[ $LOG_DEBUG ]] && echo -e "${LOG_INFO} Devicewatcher: Device ping saved to \"$INFLUXDB_BUCKET_DEVICES\" - [${DEVICE_PAYLOAD}]" >> /proc/1/fd/1
-		continue
+		# continue
 	fi
 
 	#===============================================================
@@ -106,82 +106,87 @@ while read -r COMPONENTSTATUS; do
 
 	if [[ -z "${DESCRIPTION}" ]]; then
 
-		# Create device ping payload
+		# Device ping to influxdb "Devices" bucket
 		DEVICE_PAYLOAD="${DEVICEID},Component=${COMPONENT} Online=${ONLINEVALUE},Connected=${CONNECTEDVALUE}"
+		publish_payload "${DEVICE_PAYLOAD}" "${INFLUXDB_BUCKET_DEVICES}"
+
+		# Generic description
+		# NEWDESCRIPTION=$( "new-${DEVICEID}" )
+		# mosquitto_pub -r "${MQTT_CONNECTION_STRING[@]}" -t "${OUTPUTTOPIC}"	-m "${OUTPUTVALUE}"
+
+		[[ $LOG_DEBUG ]] && echo -e "${LOG_INFO} Devicewatcher: Device ping saved to \"$INFLUXDB_BUCKET_DEVICES\" - [${DEVICE_PAYLOAD}]" >> /proc/1/fd/1
+		# continue
+	fi
+
+	DESCRIPTION_ESCAPED="${DESCRIPTION// /\\ }"
+
+	if [[ -n "${DESCRIPTION}" ]] && [[ $CONNECTEDVALUE -eq 1 ]]; then
+
+		#===============================================================
+		# Process measurement payload
+		#===============================================================
+
+		POWER=$( jq -r '.apower' <<< "${STATUSMESSAGE}" )
+		OUTPUT=$( jq -r '.output' <<< "${STATUSMESSAGE}" )
+		ENERGY=$(jq -r '.aenergy.total' <<< "${STATUSMESSAGE}" )
+		VOLTAGE=$( jq -r '.voltage' <<< "${STATUSMESSAGE}" )
+		CURRENT=$( jq -r '.current' <<< "${STATUSMESSAGE}" )
+		DEVICETEMP=$( jq -r '.temperature.tC' <<< "${STATUSMESSAGE}" )
+		CURRENTPOSITION=$( jq -r '.current_pos' <<< "${STATUSMESSAGE}" )
+		ROOM_TEMP=$( jq -r '.tC' <<< "${STATUSMESSAGE}" )
+		ROOM_HUM=$( jq -r '.rh' <<< "${STATUSMESSAGE}" )
+		BATTERY=$( jq -r '.battery.percent' <<< "${STATUSMESSAGE}" )
+
+		#===============================================================
+		# Publish output value
+		#===============================================================
+
+		# This value will be used on the home dashboard
+		if [[ "${COMPONENT}" == *"cover"* ]]; then
+			OUTPUTVALUE="${CURRENTPOSITION}"
+		else
+			OUTPUTVALUE=$( convert_value "${OUTPUT}" )
+		fi
+
+		if [[ "${OUTPUTVALUE}" != "null" ]]; then
+			OUTPUTTOPIC="${DEVICEID}/status/${COMPONENT}/output"
+			mosquitto_pub -r "${MQTT_CONNECTION_STRING[@]}" -t "${OUTPUTTOPIC}" -m "${OUTPUTVALUE}"
+		fi
+
+		#===============================================================
+		# Write measurements into influx buckets
+		#===============================================================
+
+		# InfluxDB: Write a device ping into the 'Devices' bucket
+		DEVICE_PAYLOAD="${DEVICEID},Component=${COMPONENT},Description=${DESCRIPTION_ESCAPED} Online=${ONLINEVALUE},Connected=${CONNECTEDVALUE},Output=${OUTPUTVALUE}"
 
 		# Add device ping to influxdb "Devices" bucket
 		publish_payload "${DEVICE_PAYLOAD}" "${INFLUXDB_BUCKET_DEVICES}"
 
 		[[ $LOG_DEBUG ]] && echo -e "${LOG_INFO} Devicewatcher: Device ping saved to \"$INFLUXDB_BUCKET_DEVICES\" - [${DEVICE_PAYLOAD}]" >> /proc/1/fd/1
-		continue
-	fi
 
-	DESCRIPTION_ESCAPED="${DESCRIPTION// /\\ }"
+		# Prepare a measurement string for the Influx CLI (line protocol)
+		MEASUREMENT_PAYLOAD="${DESCRIPTION_ESCAPED} "
 
-	#===============================================================
-	# Process measurement payload
-	#===============================================================
+		[[ "${POWER}" != "null" ]] && MEASUREMENT_PAYLOAD+="Power=${POWER},"
+		[[ "${ENERGY}" != "null" ]] && MEASUREMENT_PAYLOAD+="Energy=${ENERGY},"
+		[[ "${VOLTAGE}" != "null" ]] && MEASUREMENT_PAYLOAD+="Voltage=${VOLTAGE},"
+		[[ "${CURRENT}" != "null" ]] && MEASUREMENT_PAYLOAD+="Current=${CURRENT},"
+		[[ "${DEVICETEMP}" != "null" ]] && MEASUREMENT_PAYLOAD+="DeviceTemp=${DEVICETEMP},"
+		[[ "${ROOM_TEMP}" != "null" ]] && MEASUREMENT_PAYLOAD+="Temperature=${ROOM_TEMP},"
+		[[ "${ROOM_HUM}" != "null" ]] && MEASUREMENT_PAYLOAD+="Humidity=${ROOM_HUM},"
+		[[ "${BATTERY}" != "null" ]] && MEASUREMENT_PAYLOAD+="Battery=${BATTERY},"
 
-	POWER=$( jq -r '.apower' <<< "${STATUSMESSAGE}" )
-	OUTPUT=$( jq -r '.output' <<< "${STATUSMESSAGE}" )
-	ENERGY=$(jq -r '.aenergy.total' <<< "${STATUSMESSAGE}" )
-	VOLTAGE=$( jq -r '.voltage' <<< "${STATUSMESSAGE}" )
-	CURRENT=$( jq -r '.current' <<< "${STATUSMESSAGE}" )
-	DEVICETEMP=$( jq -r '.temperature.tC' <<< "${STATUSMESSAGE}" )
-	CURRENTPOSITION=$( jq -r '.current_pos' <<< "${STATUSMESSAGE}" )
-	ROOM_TEMP=$( jq -r '.tC' <<< "${STATUSMESSAGE}" )
-	ROOM_HUM=$( jq -r '.rh' <<< "${STATUSMESSAGE}" )
-	BATTERY=$( jq -r '.battery.percent' <<< "${STATUSMESSAGE}" )
+		# InfluxDB: Write measurements into the 'Measurements' bucket
+		if [[ "${MEASUREMENT_PAYLOAD}" != "${DESCRIPTION_ESCAPED} " ]]; then
 
-	#===============================================================
-	# Publish output value
-	#===============================================================
+			# Publish measurement payload
+			MEASUREMENT_PAYLOAD="${MEASUREMENT_PAYLOAD%,}"
+			publish_payload "${MEASUREMENT_PAYLOAD}" "${INFLUXDB_BUCKET_MEASUREMENTS}"
 
-	# This value will be used on the home dashboard
-	if [[ "${COMPONENT}" == *"cover"* ]]; then
-		OUTPUTVALUE="${CURRENTPOSITION}"
-	else
-		OUTPUTVALUE=$( convert_value "${OUTPUT}" )
-	fi
-
-	if [[ "${OUTPUTVALUE}" != "null" ]]; then
-		OUTPUTTOPIC="${DEVICEID}/status/${COMPONENT}/output"
-		mosquitto_pub -r "${MQTT_CONNECTION_STRING[@]}" -t "${OUTPUTTOPIC}" -m "${OUTPUTVALUE}"
-	fi
-
-	#===============================================================
-	# Write measurements into influx buckets
-	#===============================================================
-
-	# InfluxDB: Write a device ping into the 'Devices' bucket
-	DEVICE_PAYLOAD="${DEVICEID},Component=${COMPONENT},Description=${DESCRIPTION_ESCAPED} Online=${ONLINEVALUE},Connected=${CONNECTEDVALUE},Output=${OUTPUTVALUE}"
-
-	# Add device ping to influxdb "Devices" bucket
-	publish_payload "${DEVICE_PAYLOAD}" "${INFLUXDB_BUCKET_DEVICES}"
-
-	[[ $LOG_DEBUG ]] && echo -e "${LOG_INFO} Devicewatcher: Device ping saved to \"$INFLUXDB_BUCKET_DEVICES\" - [${DEVICE_PAYLOAD}]" >> /proc/1/fd/1
-
-	# Prepare a measurement string for the Influx CLI (line protocol)
-	MEASUREMENT_PAYLOAD="${DESCRIPTION_ESCAPED} "
-
-	[[ "${POWER}" != "null" ]] && MEASUREMENT_PAYLOAD+="Power=${POWER},"
-	[[ "${ENERGY}" != "null" ]] && MEASUREMENT_PAYLOAD+="Energy=${ENERGY},"
-	[[ "${VOLTAGE}" != "null" ]] && MEASUREMENT_PAYLOAD+="Voltage=${VOLTAGE},"
-	[[ "${CURRENT}" != "null" ]] && MEASUREMENT_PAYLOAD+="Current=${CURRENT},"
-	[[ "${DEVICETEMP}" != "null" ]] && MEASUREMENT_PAYLOAD+="DeviceTemp=${DEVICETEMP},"
-	[[ "${ROOM_TEMP}" != "null" ]] && MEASUREMENT_PAYLOAD+="Temperature=${ROOM_TEMP},"
-	[[ "${ROOM_HUM}" != "null" ]] && MEASUREMENT_PAYLOAD+="Humidity=${ROOM_HUM},"
-	[[ "${BATTERY}" != "null" ]] && MEASUREMENT_PAYLOAD+="Battery=${BATTERY},"
-
-	# InfluxDB: Write measurements into the 'Measurements' bucket
-	if [[ "${MEASUREMENT_PAYLOAD}" != "${DESCRIPTION_ESCAPED} " ]]; then
-
-		# Publish measurement payload
-		MEASUREMENT_PAYLOAD="${MEASUREMENT_PAYLOAD%,}"
-		publish_payload "${MEASUREMENT_PAYLOAD}" "${INFLUXDB_BUCKET_MEASUREMENTS}"
-
-		[[ $LOG_DEBUG ]] && echo -e "${LOG_INFO} Devicewatcher: Measurement saved to \"$INFLUXDB_BUCKET_MEASUREMENTS\" - [${MEASUREMENT_PAYLOAD}]" >> /proc/1/fd/1
-	else
-		[[ $LOG_DEBUG ]] && echo -e "${LOG_WARN} Devicewatcher: No measurement - [${DEVICEID}/${COMPONENT}]" >> /proc/1/fd/1
+			[[ $LOG_DEBUG ]] && echo -e "${LOG_INFO} Devicewatcher: Measurement saved to \"$INFLUXDB_BUCKET_MEASUREMENTS\" - [${MEASUREMENT_PAYLOAD}]" >> /proc/1/fd/1
+		else
+			[[ $LOG_DEBUG ]] && echo -e "${LOG_WARN} Devicewatcher: No measurement - [${DEVICEID}/${COMPONENT}]" >> /proc/1/fd/1
+		fi
 	fi
 done
