@@ -80,7 +80,11 @@ while read -r COMPONENTSTATUS; do
 		mosquitto_sub "${MQTT_CONNECTION_STRING[@]}" "${MQTT_RETAINED_OPTIONS[@]}" -t "${CONNECTEDTOPIC}"
 	)
 
-	CONNECTEDVALUE=$( convert_value "${CONNECTED}" )
+	if [[ -z "${CONNECTED}" ]]; then
+		mosquitto_pub -r "${MQTT_CONNECTION_STRING[@]}" -t "${CONNECTEDTOPIC}" -m "0"
+	else
+		CONNECTEDVALUE=$( convert_value "${CONNECTED}" )
+	fi
 
 	if [[ $CONNECTEDVALUE -eq 0 ]]; then
 
@@ -91,7 +95,7 @@ while read -r COMPONENTSTATUS; do
 		publish_payload "${DEVICE_PAYLOAD}" "${INFLUXDB_BUCKET_DEVICES}"
 
 		[[ $LOG_DEBUG ]] && echo -e "${LOG_INFO} Devicewatcher: Device ping saved to \"$INFLUXDB_BUCKET_DEVICES\" - [${DEVICE_PAYLOAD}]" >> /proc/1/fd/1
-		# continue
+		continue
 	fi
 
 	#===============================================================
@@ -110,12 +114,8 @@ while read -r COMPONENTSTATUS; do
 		DEVICE_PAYLOAD="${DEVICEID},Component=${COMPONENT} Online=${ONLINEVALUE},Connected=${CONNECTEDVALUE}"
 		publish_payload "${DEVICE_PAYLOAD}" "${INFLUXDB_BUCKET_DEVICES}"
 
-		# Generic description
-		# NEWDESCRIPTION=$( "new-${DEVICEID}" )
-		# mosquitto_pub -r "${MQTT_CONNECTION_STRING[@]}" -t "${OUTPUTTOPIC}"	-m "${OUTPUTVALUE}"
-
 		[[ $LOG_DEBUG ]] && echo -e "${LOG_INFO} Devicewatcher: Device ping saved to \"$INFLUXDB_BUCKET_DEVICES\" - [${DEVICE_PAYLOAD}]" >> /proc/1/fd/1
-		# continue
+		continue
 	fi
 
 	DESCRIPTION_ESCAPED="${DESCRIPTION// /\\ }"

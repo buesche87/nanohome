@@ -77,7 +77,11 @@ while read -r DEVICESTATUS; do
 		mosquitto_sub "${MQTT_CONNECTION_STRING[@]}" "${MQTT_RETAINED_OPTIONS[@]}" -t "${CONNECTEDTOPIC}"
 	)
 
-	CONNECTEDVALUE=$( convert_value "${CONNECTED}" )
+	if [[ -z "${CONNECTED}" ]]; then
+		mosquitto_pub -r "${MQTT_CONNECTION_STRING[@]}" -t "${CONNECTEDTOPIC}" -m "0"
+	else
+		CONNECTEDVALUE=$( convert_value "${CONNECTED}" )
+	fi
 
 	if [[ $CONNECTEDVALUE -eq 0 ]]; then
 
@@ -91,7 +95,7 @@ while read -r DEVICESTATUS; do
 		publish_payload "${DEVICE_PAYLOAD}" "${INFLUXDB_BUCKET_DEVICES}"
 
 		[[ $LOG_DEBUG ]] && echo -e "${LOG_INFO} Devicewatcher Legacy: Device ping saved to \"$INFLUXDB_BUCKET_DEVICES\" - [${DEVICE_PAYLOAD}]" >> /proc/1/fd/1
-		# continue
+		continue
 	fi
 
 	#===============================================================
@@ -115,7 +119,7 @@ while read -r DEVICESTATUS; do
 		publish_payload "${DEVICE_PAYLOAD}" "${INFLUXDB_BUCKET_DEVICES}"
 
 		[[ $LOG_DEBUG ]] && echo -e "${LOG_INFO} Devicewatcher Legacy: Device ping saved to \"$INFLUXDB_BUCKET_DEVICES\" - [${DEVICE_PAYLOAD}]" >> /proc/1/fd/1
-		# continue
+		continue
 	fi
 
 	if [[ -n "${DESCRIPTION}" ]] && [[ $CONNECTEDVALUE -eq 1 ]]; then

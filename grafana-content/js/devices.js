@@ -46,11 +46,8 @@ function getDeviceDetails(device) {
 
 	// Request status from shelly
 	let payload = '{"id":999, "src":"' + componentTopics.rpcSource + '", "method":"Shelly.GetStatus"}';
-	console.log('Subscribe to:' + componentTopics.rpcDest);
 	mqttSubscribe(componentTopics.rpcDest, longsubscribe);
-	setTimeout(() => {
-		mqttPublish(componentTopics.rpc, payload, false);
-	}, 200);
+	mqttPublish(componentTopics.rpc, payload, false);
 }
 
 /*
@@ -154,21 +151,15 @@ function onMessageArrived(message) {
 
 		// Parse a shelly status message
 		if ( topicSplit[1] == "devicestatus" ) {
-			console.log('Device status received:');
-			console.log(JSON.parse(payload));
+			// console.log('Device status received:');
+			// console.log(JSON.parse(payload));
 			populateNetworkElement(payload);
-
-			// TODO - component filtering
-			let device = payload.src;
-			let component = "switch:0";
-			populateComponentElement(device, component);
-			addHtmlElementFunctions(device);
 		}
 
 		// Parse a device config
 		if ( topicSplit[1] == "devices" ) {
-			console.log('Device info received:');
-			console.log(JSON.parse(payload));
+			// console.log('Device info received:');
+			// console.log(JSON.parse(payload));
 			setExampleElementDescription(payload);
 			setExampleElementIcon(payload);
 		}
@@ -183,9 +174,6 @@ function onMessageArrived(message) {
 
 		populateComponentElement(device, component);
 		addHtmlElementFunctions(device);
-
-		console.log('Device:' + device);
-		console.log('Component:' + component);
 
 		// Show example button or slider
 		if ( component.includes("switch") ) {
