@@ -46,8 +46,11 @@ function getDeviceDetails(device) {
 
 	// Request status from shelly
 	let payload = '{"id":999, "src":"' + componentTopics.rpcSource + '", "method":"Shelly.GetStatus"}';
+	console.log('Subscribe to:' + componentTopics.rpcDest);
 	mqttSubscribe(componentTopics.rpcDest, longsubscribe);
-	mqttPublish(componentTopics.rpc, payload, false);
+	setTimeout(() => {
+		mqttPublish(componentTopics.rpc, payload, false);
+	}, 200);
 }
 
 /*
@@ -154,6 +157,12 @@ function onMessageArrived(message) {
 			console.log('Device status received:');
 			console.log(JSON.parse(payload));
 			populateNetworkElement(payload);
+
+			// TODO - component filtering
+			let device = payload.src;
+			let component = "switch:0";
+			populateComponentElement(device, component);
+			addHtmlElementFunctions(device);
 		}
 
 		// Parse a device config
