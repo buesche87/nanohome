@@ -81,10 +81,10 @@ function saveComponent(device) {
 	// Generate a device config and publish it as retained message
 	let jsonConfig = generateComponentConfig(componentDetails);
 	mqttPublish(nanohomeTopics.deviceConfig, JSON.stringify(jsonConfig), true);
-	
+
 	// Publish description as retained message to component topic
 	mqttPublish(componentTopics.description, componentDetails.description, true);
-	
+
 	// Refresh device on dashboard
 	getDeviceStatus(device);
 }
@@ -151,20 +151,20 @@ function onMessageArrived(message) {
 
 		// Parse a shelly status message
 		if ( topicSplit[1] == "devicestatus" ) {
-			// console.log('Device status received:');
-			// console.log(JSON.parse(payload));
+			console.log('Device status received:');
+			console.log(JSON.parse(payload));
 			populateNetworkElement(payload);
 		}
 
 		// Parse a device config
 		if ( topicSplit[1] == "devices" ) {
-			// console.log('Device info received:');
-			// console.log(JSON.parse(payload));
+			console.log('Device info received:');
+			console.log(JSON.parse(payload));
 			setExampleElementDescription(payload);
 			setExampleElementIcon(payload);
 		}
-	} 
-	
+	}
+
 	//================================
 	// Topic: shelly/+/+/+
 	//================================
@@ -174,6 +174,9 @@ function onMessageArrived(message) {
 
 		populateComponentElement(device, component);
 		addHtmlElementFunctions(device);
+
+		console.log('Device:' + device);
+		console.log('Component:' + component);
 
 		// Show example button or slider
 		if ( component.includes("switch") ) {
@@ -191,8 +194,8 @@ function onMessageArrived(message) {
 		if ( topicSplit[3] == "description" ) {
 			populateDescription(device, component, payload);
 		}
-	} 
-	
+	}
+
 	//================================
 	// Topic: shellies/+/+/+/+
 	//================================
@@ -332,7 +335,7 @@ function setExampleElementDescription(payload) {
 	if ( !elementHiddenOrMissing(htmlElements.exBtnDescription) ) {
 		htmlElements.exBtnDescription.textContent = jsonData.description;
 	}
-	
+
 	if ( !elementHiddenOrMissing(htmlElements.exSliderDescription) ) {
 		htmlElements.exSliderDescription.textContent = jsonData.description;
 	}
@@ -348,7 +351,7 @@ function setExampleElementIcon(payload) {
 
 	// Get available icons
 	let radioButtons = htmlElements.exBtnIconForm.elements["exButtonImage-select"];
-	
+
 	// Set icon if available was found
 	for (let i = 0; i < radioButtons.length; i++) {
 		if (radioButtons[i].value === jsonData.icon) {
@@ -424,7 +427,7 @@ function getElementValues(device) {
 	// Define icon value
 	if ( !elementHiddenOrMissing(htmlElements.exBtnIconForm) ) {
 		icon = htmlElements.exBtnIconForm.elements["exButtonImage-select"].value;
-	} 
+	}
 
 	// Define legacy status
 	if ( legacyKeywords.some(legacyKeywords => htmlElements.component.value.includes(legacyKeywords)) ) {
@@ -461,7 +464,7 @@ function addHtmlElementFunctions(device) {
 
 	// Connected element
 	if (!htmlElements.connected.dataset.listenerAdded) {
-		htmlElements.connected.addEventListener("click", function() { 
+		htmlElements.connected.addEventListener("click", function() {
 			connectComponent(device);
 		});
 		htmlElements.connected.dataset.listenerAdded = "true";
@@ -469,7 +472,7 @@ function addHtmlElementFunctions(device) {
 
 	// Status element
 	if (!htmlElements.status.dataset.listenerAdded) {
-		htmlElements.status.addEventListener("click", function() { 
+		htmlElements.status.addEventListener("click", function() {
 			window.open("http://" + device, "Device", "width=800,height=600");
 		});
 		htmlElements.status.dataset.listenerAdded = "true";
@@ -477,7 +480,7 @@ function addHtmlElementFunctions(device) {
 
 	// Save element
 	if (!htmlElements.saveButton.dataset.listenerAdded) {
-		htmlElements.saveButton.addEventListener("click", function() { 
+		htmlElements.saveButton.addEventListener("click", function() {
 			saveComponent(device);
 		});
 		htmlElements.saveButton.dataset.listenerAdded = "true";
@@ -485,7 +488,7 @@ function addHtmlElementFunctions(device) {
 
 	// Clear measurement element
 	if (!htmlElements.clearMeasurementBtn.dataset.listenerAdded) {
-		htmlElements.clearMeasurementBtn.addEventListener("click", function() { 
+		htmlElements.clearMeasurementBtn.addEventListener("click", function() {
 			clearMeasurement(device);
 		});
 		htmlElements.clearMeasurementBtn.dataset.listenerAdded = "true";
@@ -493,7 +496,7 @@ function addHtmlElementFunctions(device) {
 
 	// Remove component element
 	if (!htmlElements.removeComponentBtn.dataset.listenerAdded) {
-		htmlElements.removeComponentBtn.addEventListener("click", function() { 
+		htmlElements.removeComponentBtn.addEventListener("click", function() {
 			removeComponent(device);
 		});
 		htmlElements.removeComponentBtn.dataset.listenerAdded = "true";
@@ -501,16 +504,16 @@ function addHtmlElementFunctions(device) {
 
 	// Remove device element
 	if (!htmlElements.removeDeviceBtn.dataset.listenerAdded) {
-		htmlElements.removeDeviceBtn.addEventListener("click", function() { 
+		htmlElements.removeDeviceBtn.addEventListener("click", function() {
 			removeDevice(device);
 		});
 		htmlElements.removeDeviceBtn.dataset.listenerAdded = "true";
 	}
 
 	// Example button
-	if ( !elementHiddenOrMissing(htmlElements.exBtnDescription) ) { 
+	if ( !elementHiddenOrMissing(htmlElements.exBtnDescription) ) {
 		if (!htmlElements.exBtnDescription.dataset.listenerAdded) {
-			htmlElements.exBtnDescription.addEventListener("click", function() { 
+			htmlElements.exBtnDescription.addEventListener("click", function() {
 				createPanel(device);
 			});
 			htmlElements.exBtnDescription.dataset.listenerAdded = "true";
@@ -520,7 +523,7 @@ function addHtmlElementFunctions(device) {
 	// Example slider
 	if ( !elementHiddenOrMissing(htmlElements.exSliderDescription) ) {
 		if (!htmlElements.exSliderDescription.dataset.listenerAdded) {
-			htmlElements.exSliderDescription.addEventListener("click", function() { 
+			htmlElements.exSliderDescription.addEventListener("click", function() {
 				createPanel(device);
 			});
 			htmlElements.exBtnDescription.dataset.listenerAdded = "true";
